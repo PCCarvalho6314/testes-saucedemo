@@ -1,0 +1,229 @@
+Este script foi escrito utilizando o framework **Cypress**, uma das ferramentas mais populares para testes de ponta a ponta (E2E). O código está muito bem estruturado, utilizando boas práticas como o isolamento de configuração (`config`), funções auxiliares (`loginComCredenciais`) e limpeza de estado (`afterEach`).
+
+Aqui está o guia passo a passo para configurar o ambiente e executar este teste do zero.
+
+---
+
+### Pré-requisitos
+
+Antes de começar, certifique-se de que você tem o **Node.js** instalado no seu computador.
+
+* Para verificar, abra o terminal e digite: `node -v`
+* Se não tiver, baixe e instale a versão LTS em [nodejs.org](https://nodejs.org).
+
+---
+
+### Passo 1: Criar o Projeto e Instalar o Cypress
+
+Abra o seu terminal (CMD, PowerShell ou Terminal do VS Code) e siga os comandos abaixo:
+
+1. **Crie uma pasta para o projeto e entre nela:**
+```bash
+mkdir testes-saucedemo
+cd testes-saucedemo
+
+```
+
+
+2. **Inicie um projeto Node.js (cria o arquivo `package.json`):**
+```bash
+npm init -y
+
+```
+
+
+3. **Instale o Cypress como dependência de desenvolvimento:**
+```bash
+npm install cypress --save-dev
+
+```
+
+
+
+---
+
+### Passo 2: Configuração Inicial do Cypress
+
+Agora precisamos abrir o Cypress pela primeira vez para que ele crie a estrutura de pastas correta.
+
+1. **Execute o comando de abertura:**
+```bash
+npx cypress open
+
+```
+
+
+2. Uma janela do Cypress abrirá. Siga estes passos na interface:
+* Clique em **E2E Testing** (caixa à direita).
+* Clique em **Continue** (o Cypress criará os arquivos de configuração automaticamente).
+* Escolha um navegador (ex: Chrome ou Electron) e clique em **Start E2E Testing**.
+* Quando a janela do navegador abrir, você pode fechá-la e fechar a interface do Cypress.
+
+
+
+---
+
+### Passo 3: Criar o Arquivo de Teste
+
+Agora vamos pegar o código que você forneceu e colocá-lo no local correto.
+
+1. No seu editor de código (como o VS Code), navegue até a pasta `cypress/e2e` que foi criada automaticamente.
+2. Crie um novo arquivo dentro dessa pasta. Por convenção, usamos a extensão `.cy.js`.
+* **Nome sugerido:** `compra_saucedemo.cy.js`
+
+
+3. **Cole todo o código** que você forneceu dentro deste arquivo e salve.
+
+---
+
+### Passo 4: Executar o Teste
+
+Existem duas formas de rodar o teste: **Visualmente** (assistindo o robô trabalhar) ou em **Modo Headless** (apenas via terminal, mais rápido).
+
+#### Opção A: Modo Visual (Recomendado para debugar)
+
+1. No terminal, rode:
+```bash
+npx cypress open
+
+```
+
+
+2. Selecione **E2E Testing** > **Chrome** > **Start**.
+3. Na lista de "Specs", clique no arquivo `compra_saucedemo.cy.js`.
+4. O teste começará a rodar e você verá o navegador interagindo com o site SauceDemo em tempo real.
+
+#### Opção B: Modo Headless (Linha de comando)
+
+Se você quiser apenas o resultado (Passou/Falhou) sem abrir janelas:
+
+```bash
+npx cypress run --spec "cypress/e2e/compra_saucedemo.cy.js"
+
+```
+
+---
+
+### Análise Rápida do Seu Código
+
+O seu script está robusto por alguns motivos que vale destacar:
+
+1. **Independência de Configuração:** Você definiu `const config = { baseUrl: ... }` dentro do teste. Isso garante que o teste funcione mesmo se o arquivo global `cypress.config.js` não tiver a `baseUrl` definida.
+2. **Seletores Resilientes:** O uso de `data-test="..."` (ex: `[data-test="username"]`) é a melhor prática em automação, pois é menos propenso a quebrar se o CSS ou layout da página mudar.
+3. **Limpeza:** O bloco `afterEach` limpando cookies e localStorage previne que o estado de um teste (ex: carrinho cheio) interfira no próximo teste.
+
+### Possível Ajuste Necessário
+
+Notei que o teste `Contatar o suporte` e `Visualizar informações sobre política` são marcados como "exemplo" no seu código:
+
+```javascript
+// Simula acesso a footer ou link de políticas
+cy.get('footer').within(() => { ... })
+
+```
+
+Como o site SauceDemo é um site de demonstração simples, alguns links de rodapé podem não existir ou levar para sites externos (como LinkedIn/Twitter). Se esses testes falharem, é porque esses elementos específicos não existem na versão atual do SauceDemo. Você pode removê-los ou comentar esses blocos `it(...)` se quiser focar apenas no fluxo de compra.
+
+---
+
+**Próximo passo sugerido:**
+Gostaria que eu te ensinasse a gerar um **relatório HTML automático** (com gráficos de quantos testes passaram ou falharam) para apresentar os resultados dessa execução?
+
+Ótima escolha! Relatórios visuais são essenciais para mostrar o valor do seu trabalho de automação para o time ou gerência.
+
+Para isso, utilizaremos a biblioteca **`cypress-mochawesome-reporter`**. Ela é excelente porque:
+
+1. Gera um arquivo HTML bonito e interativo.
+2. **Anexa automaticamente screenshots** se um teste falhar (muito útil para debugging).
+3. É "Zero Config" (muito fácil de configurar).
+
+Siga os passos abaixo na mesma pasta do seu projeto:
+
+---
+
+### Passo 1: Instalar a Biblioteca de Relatório
+
+No seu terminal (dentro da pasta do projeto), execute:
+
+```bash
+npm install --save-dev cypress-mochawesome-reporter
+
+```
+
+---
+
+### Passo 2: Configurar o `cypress.config.js`
+
+Você precisa dizer ao Cypress para usar esse gerador de relatório.
+
+1. Abra o arquivo `cypress.config.js` (que está na raiz do projeto).
+2. Substitua o conteúdo dele pelo código abaixo.
+* *Nota: Se você já tiver outras configurações, atente-se apenas às linhas com comentário `// <---*`.
+
+
+
+```javascript
+const { defineConfig } = require("cypress");
+
+module.exports = defineConfig({
+  // Define quem vai gerar o relatório
+  reporter: 'cypress-mochawesome-reporter', 
+  
+  e2e: {
+    setupNodeEvents(on, config) {
+      // Carrega o plugin do relatório
+      require('cypress-mochawesome-reporter/plugin')(on); 
+    },
+  },
+});
+
+```
+
+---
+
+### Passo 3: Registrar no arquivo de Suporte
+
+Para que o relatório consiga capturar as **screenshots** e anexar ao HTML, precisamos importar o registro.
+
+1. Navegue até a pasta `cypress/support`.
+2. Abra o arquivo `e2e.js`.
+3. Adicione a seguinte linha no topo ou final do arquivo:
+
+```javascript
+import 'cypress-mochawesome-reporter/register';
+
+```
+
+---
+
+### Passo 4: Executar e Gerar o Relatório
+
+Agora, vamos rodar o teste novamente. Para gerar o relatório, você deve usar o modo **headless** (via terminal), pois o modo visual não gera o arquivo HTML final.
+
+No terminal, execute:
+
+```bash
+npx cypress run --spec "cypress/e2e/compra_saucedemo.cy.js"
+
+```
+
+---
+
+### Passo 5: Ver o Resultado
+
+Assim que o comando terminar:
+
+1. Observe que uma nova pasta chamada `cypress/reports` foi criada no seu projeto.
+2. Dentro dela, vá em `html`.
+3. Abra o arquivo `index.html` no seu navegador (basta dar dois cliques ou arrastar para o Chrome).
+
+**O que você verá:**
+
+* Um gráfico de pizza com a porcentagem de sucesso.
+* A lista de todos os passos executados.
+* **Importante:** Lembra que comentei que os testes de "Suporte" e "Política de Troca" poderiam falhar por não existirem no site? Se eles falharam, **haverá um botão para ver o print da tela** exatamente no momento do erro.
+
+---
+
+**Próximo passo:**
+Agora que você tem o script rodando e gerando evidências (relatórios), **gostaria que eu te ajudasse a criar um arquivo `.gitignore`?** Isso é fundamental caso você queira subir esse projeto para o GitHub, para evitar enviar pastas pesadas e desnecessárias (como a `node_modules` e os relatórios antigos).
